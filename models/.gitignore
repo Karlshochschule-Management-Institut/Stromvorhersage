@@ -1,0 +1,4 @@
+# .gitignore für den /models Ordner
+*
+!models_saved_here
+!.gitignore
