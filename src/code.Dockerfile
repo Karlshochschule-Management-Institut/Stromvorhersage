@@ -1,6 +1,8 @@
 # Basis Image für python
 FROM python:3.14-slim
 
+ENV GIT_PYTHON_REFRESH=quiet MLFLOW_DISABLE_TELEMETRY=true PYTHONUNBUFFERED=1
+
 # Anlegen des Arbeitsverzeichnisses
 WORKDIR /work
 

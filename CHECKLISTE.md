@@ -4,6 +4,7 @@
 - Team: Gruppe2
 - Projekt: Stromvorhersage
 - Stand: 27.11.2026
+- **!Fehlerhaft!**
 
 Jede Person füllt die Checkliste einzeln aus, für das Projekt ihres Teams.
 

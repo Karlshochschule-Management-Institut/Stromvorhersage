@@ -8,6 +8,7 @@
 | --- | --- | --- | --- | --- | --- |
 | Alexander Pohl | | 2 | 4 | 2 | 2 |
 | Amir Montazerin | | 2 | 1 | 0 | 3 |
+| Jean-Philippe Arzac | | 1 | 1 | 1 | 1 | 
 
 ## Rollen (wechseln jede Woche)
 
@@ -31,19 +32,20 @@
     - Quelle: Bundesnetzagentur (SMARD), Deutscher Wetterdienst
 - Wer nutzt die Vorhersage, wann und wofür?
   - Wer: Stromanbieter
-  - Wann: jeden Tag Nachts (3:00)
+  - Wann: jeden Tag um 12:00 Uhr
   - Wofür: 
-    - Verkaufsvorhersage
-    - Kraftwerksproduktionsplannung (Kraftwerke an/aus)
-    - Wann muss Strom eingekauft werden?
-    - Wann kann Strom billig gespeichert und teuer Verkauft werden?
-    - Industriebedarfsplannung für Großabnehmer (z.B. Stahlwerk, Krankenhaus)
+    - Verkaufsvorhersage für den Sport-Markt
+    - Weitere Verwendungsmöglichkeiten:
+      - Kraftwerksproduktionsplannung (Kraftwerke an/aus)
+      - Wann muss Strom eingekauft werden?
+      - Wann kann Strom billig gespeichert und teuer Verkauft werden?
+      - Industriebedarfsplannung für Großabnehmer (z.B. Stahlwerk, Krankenhaus)
 - Wie schnell muss die Vorhersage da sein (Sekunden, Minuten, einmal am Tag)?
-  - Wann: einmal Täglich Nachts - Batch Job
+  - Wann: einmal Täglich - Batch Job
   - Dauer: max 1 Stunde für die Vorhersage
-- Technische Zielmetrik (z.B. RMSE in Minuten):
+- Technische Zielmetrik:
   - RMSE GW/h: 0.5GW (präzisieren nach Recheche)
-- Fachliche Zielmetrik (z.B. Anteil der Fahrten mit weniger als 3 Minuten Abweichung):
+- Fachliche Zielmetrik:
   - Abweichung der Stunden pro Tag die unter 0.5GW (präzisieren nach Recheche)
   - Alarm für Monitoring
 

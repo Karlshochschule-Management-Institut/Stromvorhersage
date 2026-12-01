@@ -4,16 +4,10 @@ Stand: 25.11.2026, Version 0.1 (wird jede Woche aktualisiert)
 
 ## Überblick
 
-Die vier Schichten von Tag 3: Daten, Training, Serving, Monitoring. Passen Sie das Diagramm an Ihren Use Case an. Es rendert in GitHub, GitLab und VS Code
-(Erweiterung "Markdown Preview Mermaid Support"). Alternativ zeichnen Sie in draw.io oder Excalidraw
-und legen das Bild hier ab.
-
-
 - Daten Quelle: 
   - Stromdaten: Bundesnetzagentur (SMARD)
-  - Wetterdaten: Deutscher Wetterdienst/Wetter von Bright
-Sky
-  - alle 24 Stunden abruf
+  - Wetterdaten: Deutscher Wetterdienst/Wetter von BrightSky
+  - Abruf alle 24 Stunden
 
 Training: Monatliches Training
 Monitoring: Werte sind am Ende des nächsten Tages vorhanden, Alarm ab einer Schwelle (noch zu bestimmen), mit Daten von Vorgestern
@@ -50,9 +44,10 @@ Monitoring: Werte sind am Ende des nächsten Tages vorhanden, Alarm ab einer Sch
 
 Jede wichtige Entscheidung bekommt einen ADR im Ordner `docs/adr/`. Liste:
 
-- ADR-0001: [Vorhersage der Stromdaten für den aktuellen Tag als Batch](./adr/adr-0001-batch-job-6am.md)
+- Abgelöst~~ADR-0001: [Vorhersage der Stromdaten für den aktuellen Tag als Batch](./adr/adr-0001-batch-job-6am.md)~~
 - ADR-0002: [Monitoring der Vorhersage](./adr/adr-0002-monitoring.md)
 - ADR-0003: [Monitoring Alarm bei Data Drift](./adr/adr-0003-monitoring-alarm-mensch.md)
 - ADR-0004: [Monitoring Vorhersage Dauer](./adr/adr-0004-monitoring-vorhersage-dauer.md)
 - ADR-0005: [Wetter und Strom Daten Abruf und Speicherung](./adr/adr-0005-wetter-strom-daten.md)
 - ADR-0006: [Monatliches Training](./adr/adr-0006-Monatliches-Training.md)
+- ADR-0007: [Vorhersage der Stromdaten für den aktuellen Tag als Batch](./adr/adr-0001-batch-job-12am.md)
