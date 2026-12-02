@@ -11,7 +11,7 @@ Wir wollen möglichst alle Bezeichnungen der Läufe auf Deutsch machen, außer d
 | Regel | Unser Beschluss | Beispiel |
 | --- | --- | --- |
 | Name des Experiments | Der Name ist unser Team-Name `team-strombedarf-<Thema>` | `team-strombedarf-erstesModel` |
-| Wann ein neues Experiment? | für das selbe Thema wird ein neuer Lauf im Experiment gestartet und kein neues Experiment erstellt, neue Eigenschaften in den Daten, Qualität der Vorhersage wird schlechter und das Trainieren mit neuen Daten hilft nicht | neue Fragestellung, nicht neue Einstellung |
+| Wann ein neues Experiment? |  neues Experiment nur bei einer neuen Fragestellung | neue Fragestellung, nicht neue Einstellung |
 
 ## Läufe
 
@@ -36,10 +36,10 @@ Wir wollen möglichst alle Bezeichnungen der Läufe auf Deutsch machen, außer d
 
 | Regel | Unser Beschluss | Beispiel |
 | --- | --- | --- |
-| Einheit im Namen | Einheitenkürel am Ende | `modell_rmse_mwh` |
-| Einheit im Namen | keine Einheit bei Prozent | `modell_mape` |
-| Vorsilbe für Validierung | `val_`| `val_modell_mape` |
-| Woran wir den besten Lauf erkennen | an dem besten MAPE | kleinster `val_modell_mape`, der Test nur für die gewählte Kombination |
+| Einheit im Namen | Einheitenkürel am Ende | `model_rmse_mwh` |
+| Einheit im Namen | keine Einheit bei Prozent | `model_mape` |
+| Vorsilbe für Validierung | `val_`| `val_model_mape` |
+| Woran wir den besten Lauf erkennen | an dem besten MAPE | kleinster `val_model_mape`, der Test nur für die gewählte Kombination |
 
 ## Autologging
 
@@ -47,7 +47,7 @@ Wir wollen möglichst alle Bezeichnungen der Läufe auf Deutsch machen, außer d
 | --- | --- |
 | Autologging an oder aus? | An, ohne Model |
 | Was loggen wir trotzdem selbst? | Model, Validierung, Code-Version, Strom-/Temperatur-Daten-Versionen & Prüfsumme, Daten-Zeitraum, Testwochen, Modelgröße |
-| Modell durch Autologging oder selbst? | selbst |
+| Model durch Autologging oder selbst? | selbst |
 
 ## Aufräumen
 

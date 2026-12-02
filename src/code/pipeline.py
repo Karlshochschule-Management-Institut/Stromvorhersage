@@ -23,23 +23,26 @@ from sklearn.metrics import mean_absolute_percentage_error, root_mean_squared_er
 
 import mlflow
 import mlflow.sklearn
+from mlflow import MlflowClient
 
-__version__ = "0.3.0"
-THEMA="estesModel"
-EXPERIMENT = "team-strombedarf-" + THEMA
+__version__ = "0.4.0"
+THEMA = "erstesModel" 
+EXPERIMENT = "team-strombedarf-"+THEMA
+MODEL = "strombedarf-last"   
 
 # Alle Einstellungen an einer Stelle. Den Datenzeitraum fest eintragen,
 # nicht „die letzten 104 Wochen“: Sonst rechnet morgen jemand mit anderen Daten.
 EINSTELLUNGEN = {
-    "seed": 42,
-    "max_depth": 8,
     # Format YYYY-MM-DD
     "daten_von": "2024-10-01", #"2024-10-01",
     "daten_bis": "2026-11-01",
-    "TEST_WOCHEN": 8,
-    "max_deph" : 8,
-    "learning_rate": os.environ.get("LEARNING_RATE", 0.1),
-    "max_iter": os.environ.get("MAX_ITER", 100)
+    "TEST_WOCHEN": 8,       # die letzten Wochen sind Testdaten
+
+    #Model Einstellungen
+    "seed": 42,
+    "max_depth": 8,
+    "learning_rate": float(os.environ.get("LEARNING_RATE", 0.1)),
+    "max_iter": int(os.environ.get("MAX_ITER", 100))
 }
 
 
@@ -157,45 +160,70 @@ def vorbereiten(daten):
 
 
 def trainieren(teile):
-    """Trainiert das Modell auf teile["X_train"] und teile["y_train"] und gibt es zurück."""
-    # Aus dem Startnotebook: Modell bauen und fit. random_state=EINSTELLUNGEN["seed"].
+    """Trainiert das Model auf teile["X_train"] und teile["y_train"] und gibt es zurück."""
+    # Aus dem Startnotebook: Model bauen und fit. random_state=EINSTELLUNGEN["seed"].
 
     model = HistGradientBoostingRegressor(
         random_state=EINSTELLUNGEN["seed"] , 
-        max_depth=EINSTELLUNGEN["max_depth"], 
+        max_depth=EINSTELLUNGEN["max_depth"],
         learning_rate=EINSTELLUNGEN["learning_rate"],
-        max_iter=EINSTELLUNGEN["max_iter"]
-        )
+        max_iter = EINSTELLUNGEN["max_iter"],
+    )
     model.fit(teile["X_train"], teile["y_train"])
     return model
 
 
-def bewerten(modell, teile):
-    """Bewertet Modell und einfache Prognose auf den Testdaten.
+def bewerten(model, teile):
+    """Bewertet Model und einfache Prognose auf den Testdaten.
 
-    Gibt ein Dictionary mit Kennzahlen zurück, zum Beispiel {"modell_mape": 0.027, "naiv_mape": 0.038}.
+    Gibt ein Dictionary mit Kennzahlen zurück, zum Beispiel {"model_mape": 0.027, "naiv_mape": 0.038}.
     """
     
-    pred = modell.predict(teile["X_test"])
+    pred = model.predict(teile["X_test"])
 
     naiv = teile["X_test"]["last_vor_1_woche"]  # naive Prognose: wie vor einer Woche zur selben Stunde
 
     naiv_mape=mean_absolute_percentage_error(teile["y_test"], naiv)
-    modell_mape=mean_absolute_percentage_error(teile["y_test"], pred)
+    model_mape=mean_absolute_percentage_error(teile["y_test"], pred)
     print(f"Naiv:   MAPE {mean_absolute_percentage_error(teile["y_test"], naiv):.2%}  RMSE {root_mean_squared_error(teile["y_test"], naiv):,.0f} MWh")
 
-    print(f"Modell: MAPE {mean_absolute_percentage_error(teile["y_test"], pred):.2%}  RMSE {root_mean_squared_error(teile["y_test"], pred):,.0f} MWh")
+    print(f"Model: MAPE {mean_absolute_percentage_error(teile["y_test"], pred):.2%}  RMSE {root_mean_squared_error(teile["y_test"], pred):,.0f} MWh")
 
-    return {"modell_mape": modell_mape, "naiv_mape": naiv_mape}
+    return {"model_mape": model_mape, "naiv_mape": naiv_mape}
 
 
-def speichern(modell, metadaten, ziel="models"):
-    """Speichert Modell und Metadaten nebeneinander im Ordner models."""
+def speichern(model, metadaten, ziel="models"):
+    """Speichert Model und Metadaten nebeneinander im Ordner models. Gibt die Größe des Models in MB zurück"""
+
     os.makedirs(ziel, exist_ok=True)
-    with open(os.path.join(ziel, "modell.pkl"), "wb") as f:
-        pickle.dump(modell, f)
-    with open(os.path.join(ziel, "modell.json"), "w", encoding="utf-8") as f:
+    model_path = os.path.join(ziel, "model.pkl")
+    with open(model_path, "wb") as f:
+        pickle.dump(model, f)
+    with open(os.path.join(ziel, "model.json"), "w", encoding="utf-8") as f:
         json.dump(metadaten, f, indent=2, ensure_ascii=False)
+
+    model_size_mb = os.path.getsize(model_path) / 1_000_000
+    return model_size_mb
+
+def als_challenger(version, metadaten):
+    """Beschreibt eine neue Version und gibt ihr den Alias challenger."""
+    client = MlflowClient()
+    e = metadaten["einstellungen"]
+    daten_von = metadaten["daten"]["von"]
+    daten_bis = metadaten["daten"]["bis"]
+    # Die Beschreibung steht in der Oberfläche über der Version
+    datenvon_bis = f"{daten_von} - {daten_bis}"
+    client.update_model_version(
+        MODEL, version,
+        description= datenvon_bis
+    )
+    # Tags an der Version: Datenmonat und Code-Version
+    client.set_model_version_tag(MODEL, version, "datenvon_bis", datenvon_bis)
+    client.set_model_version_tag(MODEL, version, "code", metadaten["code"])
+    # Ein Alias zeigt immer auf genau eine Version. Hatte eine ältere Version challenger, ist er dort weg.
+    client.set_registered_model_alias(MODEL, "challenger", version)
+    print(f"Version {version} von {MODEL} ist jetzt challenger")
+
 
 def lauf():
     daten, datenstand = laden()
@@ -204,19 +232,19 @@ def lauf():
     mlflow.log_params(EINSTELLUNGEN)
     mlflow.set_tags(
         {
-            "code": __version__, 
-            "daten_strom_sha256": datenstand["sha256-strom"],
-            "daten_temperatur_sha256": datenstand["sha256-temperatur"]})
+            "daten_strom_sha256": datenstand["sha256-strom"], "daten_temperatur_sha256": datenstand["sha256-temperatur"]
+        })
 
 
     teile = vorbereiten(daten)
-    modell = trainieren(teile)
-    kennzahlen = bewerten(modell, teile)
+    model = trainieren(teile)
+    kennzahlen = bewerten(model, teile)
     for name, wert in kennzahlen.items():
         print(f"{name}: {wert:.4f}")
 
     mlflow.log_metrics({name: float(wert) for name, wert in kennzahlen.items()})
- 
+
+
     metadaten = {
         "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "code": __version__,
@@ -231,29 +259,23 @@ def lauf():
             "prozessor": platform.machine(),
         },
     }
-    model_size_mb = speichern(modell, metadaten)
-    mlflow.log_metrics({"model_size_mb": model_size_mb})
-    mlflow.log_dict(metadaten, "metadaten.json")
+    
+    model_size_mb = speichern(model, metadaten)
+    mlflow.log_metric("model_size_mb", model_size_mb)
 
-def speichern(modell, metadaten, ziel="models"):
-    """Speichert Modell und Metadaten nebeneinander im Ordner models. Gibt die Größe des Models in MB zurück"""
-    os.makedirs(ziel, exist_ok=True)
-    model_path = os.path.join(ziel, "modell.pkl")
-    with open(model_path, "wb") as f:
-        pickle.dump(modell, f)
-    with open(os.path.join(ziel, "modell.json"), "w", encoding="utf-8") as f:
-        json.dump(metadaten, f, indent=2, ensure_ascii=False)
- 
-    model_size_mb = os.path.getsize(model_path) / 1_000_000
-    return model_size_mb
- 
+    mlflow.log_dict(metadaten, "metadaten.json")
+    info = mlflow.sklearn.log_model(model, name="model", serialization_format="cloudpickle", registered_model_name=MODEL)
+    als_challenger(info.registered_model_version, metadaten)
+
+    print("Gespeichert: models/model.pkl und models/model.json")
+
 def main():
     mlflow.set_experiment(EXPERIMENT)
     mlflow.sklearn.autolog(log_models=False)
-    zweck = os.environ.get("ZWECK", "einzellauf")
-    # Laufname: <Thema>_<Daten_von>-<Daten_bis>_<Datum>_<Zweck>
-    laufname=f'{THEMA}: {zweck} - {EINSTELLUNGEN["daten_von"]} - {EINSTELLUNGEN["daten_bis"]} ({datetime.now():%Y-%m-%d})'
 
+    zweck = os.environ.get("ZWECK", "einzellauf")
+    laufname=f'{THEMA}: {zweck} - {EINSTELLUNGEN["daten_von"]} - {EINSTELLUNGEN["daten_bis"]} ({datetime.now():%Y-%m-%d})'
+    
     with mlflow.start_run(run_name=laufname):
         mlflow.set_tags(
             {
@@ -263,6 +285,7 @@ def main():
                 "code": __version__,
             })
         lauf()
+
 
 if __name__ == "__main__":
     main()
