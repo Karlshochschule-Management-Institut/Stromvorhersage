@@ -35,13 +35,13 @@ stages:
       params.yaml:
         trainieren:
           learning_rate: 0.1
-          max_iter: 100
+          max_iter: 200
     outs:
     - path: metriken.json
       hash: md5
-      md5: cacafd8824e86c322053ecf8fdc7a3fc
+      md5: a476f38f3b14b2ecf4e7c00854917448
       size: 49
     - path: models/dvc-modell.pkl
       hash: md5
-      md5: 775a1756b1c54734bcfd29e4b68680c6
-      size: 363105
+      md5: 9795165af13b85519171fc42349e6b34
+      size: 716750

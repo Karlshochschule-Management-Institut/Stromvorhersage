@@ -4,4 +4,4 @@
 # GitHub-Issues:          logisticregression__C: 1.0
 trainieren:
   learning_rate: 0.1
-  max_iter: 100
+  max_iter: 200
