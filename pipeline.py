@@ -12,6 +12,9 @@ import os
 import pickle
 import platform
 from datetime import datetime, timezone
+import yaml
+import argparse
+
 
 import numpy as np
 import pandas as pd
@@ -23,10 +26,12 @@ from sklearn.metrics import mean_absolute_percentage_error, root_mean_squared_er
 
 import mlflow
 import mlflow.sklearn
+from mlflow import MlflowClient
 
-__version__ = "0.3.0"
+__version__ = "0.5.0"
 THEMA = "erstesModel" 
 EXPERIMENT = "team-strombedarf-"+THEMA
+MODEL = "strombedarf-last"   
 
 # Alle Einstellungen an einer Stelle. Den Datenzeitraum fest eintragen,
 # nicht „die letzten 104 Wochen“: Sonst rechnet morgen jemand mit anderen Daten.
@@ -158,8 +163,8 @@ def vorbereiten(daten):
 
 
 def trainieren(teile):
-    """Trainiert das Modell auf teile["X_train"] und teile["y_train"] und gibt es zurück."""
-    # Aus dem Startnotebook: Modell bauen und fit. random_state=EINSTELLUNGEN["seed"].
+    """Trainiert das Model auf teile["X_train"] und teile["y_train"] und gibt es zurück."""
+    # Aus dem Startnotebook: Model bauen und fit. random_state=EINSTELLUNGEN["seed"].
 
     model = HistGradientBoostingRegressor(
         random_state=EINSTELLUNGEN["seed"] , 
@@ -171,37 +176,57 @@ def trainieren(teile):
     return model
 
 
-def bewerten(modell, teile):
-    """Bewertet Modell und einfache Prognose auf den Testdaten.
+def bewerten(model, teile):
+    """Bewertet Model und einfache Prognose auf den Testdaten.
 
-    Gibt ein Dictionary mit Kennzahlen zurück, zum Beispiel {"modell_mape": 0.027, "naiv_mape": 0.038}.
+    Gibt ein Dictionary mit Kennzahlen zurück, zum Beispiel {"model_mape": 0.027, "naiv_mape": 0.038}.
     """
     
-    pred = modell.predict(teile["X_test"])
+    pred = model.predict(teile["X_test"])
 
     naiv = teile["X_test"]["last_vor_1_woche"]  # naive Prognose: wie vor einer Woche zur selben Stunde
 
     naiv_mape=mean_absolute_percentage_error(teile["y_test"], naiv)
-    modell_mape=mean_absolute_percentage_error(teile["y_test"], pred)
+    model_mape=mean_absolute_percentage_error(teile["y_test"], pred)
     print(f"Naiv:   MAPE {mean_absolute_percentage_error(teile["y_test"], naiv):.2%}  RMSE {root_mean_squared_error(teile["y_test"], naiv):,.0f} MWh")
 
-    print(f"Modell: MAPE {mean_absolute_percentage_error(teile["y_test"], pred):.2%}  RMSE {root_mean_squared_error(teile["y_test"], pred):,.0f} MWh")
+    print(f"Model: MAPE {mean_absolute_percentage_error(teile["y_test"], pred):.2%}  RMSE {root_mean_squared_error(teile["y_test"], pred):,.0f} MWh")
 
-    return {"modell_mape": modell_mape, "naiv_mape": naiv_mape}
+    return {"model_mape": model_mape, "naiv_mape": naiv_mape}
 
 
-def speichern(modell, metadaten, ziel="models"):
-    """Speichert Modell und Metadaten nebeneinander im Ordner models. Gibt die Größe des Models in MB zurück"""
+def speichern(model, metadaten, ziel="models"):
+    """Speichert Model und Metadaten nebeneinander im Ordner models. Gibt die Größe des Models in MB zurück"""
 
     os.makedirs(ziel, exist_ok=True)
-    model_path = os.path.join(ziel, "modell.pkl")
+    model_path = os.path.join(ziel, "model.pkl")
     with open(model_path, "wb") as f:
-        pickle.dump(modell, f)
-    with open(os.path.join(ziel, "modell.json"), "w", encoding="utf-8") as f:
+        pickle.dump(model, f)
+    with open(os.path.join(ziel, "model.json"), "w", encoding="utf-8") as f:
         json.dump(metadaten, f, indent=2, ensure_ascii=False)
 
     model_size_mb = os.path.getsize(model_path) / 1_000_000
     return model_size_mb
+
+def als_challenger(version, metadaten):
+    """Beschreibt eine neue Version und gibt ihr den Alias challenger."""
+    client = MlflowClient()
+    e = metadaten["einstellungen"]
+    daten_von = metadaten["daten"]["von"]
+    daten_bis = metadaten["daten"]["bis"]
+    # Die Beschreibung steht in der Oberfläche über der Version
+    datenvon_bis = f"{daten_von} - {daten_bis}"
+    client.update_model_version(
+        MODEL, version,
+        description= datenvon_bis
+    )
+    # Tags an der Version: Datenmonat und Code-Version
+    client.set_model_version_tag(MODEL, version, "datenvon_bis", datenvon_bis)
+    client.set_model_version_tag(MODEL, version, "code", metadaten["code"])
+    # Ein Alias zeigt immer auf genau eine Version. Hatte eine ältere Version challenger, ist er dort weg.
+    client.set_registered_model_alias(MODEL, "challenger", version)
+    print(f"Version {version} von {MODEL} ist jetzt challenger")
+
 
 def lauf():
     daten, datenstand = laden()
@@ -215,8 +240,8 @@ def lauf():
 
 
     teile = vorbereiten(daten)
-    modell = trainieren(teile)
-    kennzahlen = bewerten(modell, teile)
+    model = trainieren(teile)
+    kennzahlen = bewerten(model, teile)
     for name, wert in kennzahlen.items():
         print(f"{name}: {wert:.4f}")
 
@@ -238,15 +263,84 @@ def lauf():
         },
     }
     
-    model_size_mb = speichern(modell, metadaten)
+    model_size_mb = speichern(model, metadaten)
     mlflow.log_metric("model_size_mb", model_size_mb)
 
     mlflow.log_dict(metadaten, "metadaten.json")
-    mlflow.sklearn.log_model(modell, name="modell", serialization_format="cloudpickle")
+    info = mlflow.sklearn.log_model(model, name="model", serialization_format="cloudpickle", registered_model_name=MODEL)
+    als_challenger(info.registered_model_version, metadaten)
 
-    print("Gespeichert: models/modell.pkl und models/modell.json")
+    print("Gespeichert: models/model.pkl und models/model.json")
+
+
+
+# NEU an Tag 9: zwei Stufen für die DVC-Pipeline
+ROHDATEN_STROM_DATEI_NAME = "daten/strom_last.roh.parquet"
+ROHDATEN_TEMPERATUR_DATEI_NAME = "daten/temperatur.roh.parquet"
+TEILE = "daten/teile.pkl"  # Ergebnis der Stufe vorbereiten
+
+def holen():
+    """Rohdaten einmal holen und als Datei ablegen. Danach: dvc add mit dem Pfad aus ROHDATEN_STROM_DATEI_NAME / ROHDATEN_TEMPERATUR_DATEI_NAME"""
+    daten, datenstand = laden()
+    os.makedirs("daten", exist_ok=True)
+
+    daten["strom_last"].to_parquet(ROHDATEN_STROM_DATEI_NAME)
+    print(f"Stromdaten in {ROHDATEN_STROM_DATEI_NAME}")
+
+    daten["temperatur"].to_frame().to_parquet(ROHDATEN_TEMPERATUR_DATEI_NAME)
+    print(f"Temerpatur in {ROHDATEN_TEMPERATUR_DATEI_NAME}")
+    
+
+
+def stufe_vorbereiten():
+    """DVC-Stufe vorbereiten. Liest die Rohdaten, schreibt die Teile für das Training."""
+    strom_daten = pd.read_parquet(ROHDATEN_STROM_DATEI_NAME)
+    temperatur_daten = pd.read_parquet(ROHDATEN_TEMPERATUR_DATEI_NAME)
+
+    daten = {
+        "strom_last": strom_daten,
+        "temperatur": temperatur_daten
+    }
+    
+    teile = vorbereiten(daten)
+    with open(TEILE, "wb") as f:
+        pickle.dump(teile, f)
+    print(f"Vorbereitet: {len(teile['X_train'])} Zeilen Training, {len(teile['X_test'])} Zeilen Test")
+
+
+def stufe_trainieren():
+    """DVC-Stufe trainieren. Einstellungen aus params.yaml, Kennzahlen nach metriken.json."""
+    with open("params.yaml", encoding="utf-8") as f:
+        parameter = yaml.safe_load(f)["trainieren"] or {}
+    with open(TEILE, "rb") as f:
+        teile = pickle.load(f)
+    EINSTELLUNGEN.update(parameter)  # die Werte aus params.yaml gelten für diesen Lauf
+    modell = trainieren(teile)
+    kennzahlen = {k: round(float(v), 4) for k, v in bewerten(modell, teile).items()}
+    os.makedirs("models", exist_ok=True)
+    with open("models/dvc-modell.pkl", "wb") as f:
+        pickle.dump(modell, f)
+    with open("metriken.json", "w", encoding="utf-8") as f:
+        json.dump(kennzahlen, f, indent=2)
+    print(parameter, kennzahlen)
 
 def main():
+    parser = argparse.ArgumentParser(description="Stromvorhersage CLI Tool")
+    parser.add_argument("--holen", action="store_true", help="NEU an Tag 9: nur die Rohdaten holen")
+    parser.add_argument("--stufe", choices=["vorbereiten", "trainieren"], help="NEU an Tag 9: eine Stufe der DVC-Pipeline")
+
+    args = parser.parse_args()
+
+    if args.holen:
+        holen()
+        return
+    if args.stufe == "vorbereiten":
+        stufe_vorbereiten()
+        return
+    if args.stufe == "trainieren":
+        stufe_trainieren()
+        return
+
     mlflow.set_experiment(EXPERIMENT)
     mlflow.sklearn.autolog(log_models=False)
 
