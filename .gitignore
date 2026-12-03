@@ -1,3 +1,11 @@
-notebooks/daten/
+# Umgebung
+.venv/
 __pycache__/
 .ipynb_checkpoints/
+
+# Notebook Daten
+notebooks/daten/
+
+
+# Geheimnisse gehören nie ins Repo
+.env
