@@ -1,0 +1,47 @@
+schema: '2.0'
+stages:
+  vorbereiten:
+    cmd: python pipeline.py --stufe vorbereiten
+    deps:
+    - path: daten/strom_last.roh.parquet
+      hash: md5
+      md5: c5bf66f62d81b87bc16a1bcaa762f633
+      size: 301934
+    - path: daten/temperatur.roh.parquet
+      hash: md5
+      md5: 8c63a1ee51a83e795914f39ae0ed36ae
+      size: 212823
+    - path: pipeline.py
+      hash: md5
+      md5: 08f4600250a86c9b6331b2d17fd98886
+      size: 13482
+    outs:
+    - path: daten/teile.pkl
+      hash: md5
+      md5: f92904123ea40943839faee3f82fa2b0
+      size: 1091207
+  trainieren:
+    cmd: python pipeline.py --stufe trainieren
+    deps:
+    - path: daten/teile.pkl
+      hash: md5
+      md5: f92904123ea40943839faee3f82fa2b0
+      size: 1091207
+    - path: pipeline.py
+      hash: md5
+      md5: 08f4600250a86c9b6331b2d17fd98886
+      size: 13482
+    params:
+      params.yaml:
+        trainieren:
+          learning_rate: 0.1
+          max_iter: 100
+    outs:
+    - path: metriken.json
+      hash: md5
+      md5: cacafd8824e86c322053ecf8fdc7a3fc
+      size: 49
+    - path: models/dvc-modell.pkl
+      hash: md5
+      md5: 775a1756b1c54734bcfd29e4b68680c6
+      size: 363105
