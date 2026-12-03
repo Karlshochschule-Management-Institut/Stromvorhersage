@@ -1,0 +1,5 @@
+outs:
+- md5: c5bf66f62d81b87bc16a1bcaa762f633
+  size: 301934
+  hash: md5
+  path: strom_last.roh.parquet

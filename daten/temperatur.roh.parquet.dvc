@@ -1,0 +1,5 @@
+outs:
+- md5: 8c63a1ee51a83e795914f39ae0ed36ae
+  size: 212823
+  hash: md5
+  path: temperatur.roh.parquet
