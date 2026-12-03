@@ -4,7 +4,7 @@ Projekt zur stündlichen Stromvorhersage eines Tages mit Machine Learning.
 
 - Steckbrief: [docs/team-steckbrief.md](./docs/team-steckbrief.md)
 - Architektur: [docs/architektur.md](./docs/architektur.md)
-- Version: stromvorhersage:0.3
+- Version: stromvorhersage:0.5
 
 ## Daten
 
@@ -38,18 +38,18 @@ Projekt zur stündlichen Stromvorhersage eines Tages mit Machine Learning.
 
 ### Build Image
 
-Es wird das Docker-Image `stromvorhersage:0.3` mit [Dockerfile](./Dockerfile) erstellt
+Es wird das Docker-Image `stromvorhersage:0.5` mit [Dockerfile](./Dockerfile) erstellt
 ```bash
-docker build -t stromvorhersage:0.3 .
+docker build -t stromvorhersage:0.5 .
 ```
 
 ### Start Modell Training im Container
 
-Startet das Model-Training in `stromvorhersage:0.3`. Die Modelle werden in [/Models](./models/) gespeichert. 
+Startet das Model-Training in `stromvorhersage:0.5`. Die Modelle werden in [/Models](./models/) gespeichert. 
 
 #### Start mit MLflow
 ```bash
-docker run --rm --add-host=host.docker.internal:host-gateway -e MLFLOW_TRACKING_URI=http://host.docker.internal:5050 -e AUTOR=__ANGEBEN__ -e ZWECK=einzellauf -e LEARNING_RATE=0.1 -e MAX_ITER=100 -e LEARNING_RATE=0.1 --mount "type=bind,src=./,target=/work/" stromvorhersage:0.3
+docker run --rm --add-host=host.docker.internal:host-gateway -e MLFLOW_TRACKING_URI=http://host.docker.internal:5050 -e AUTOR=__ANGEBEN__ -e ZWECK=einzellauf -e LEARNING_RATE=0.1 -e MAX_ITER=100 -e LEARNING_RATE=0.1 --mount "type=bind,src=./,target=/work/" stromvorhersage:0.5
 ```
 
 ##### Umbebungsvariablen

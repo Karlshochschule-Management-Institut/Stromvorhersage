@@ -6,9 +6,9 @@
 
 | Name | Stärken | Python (1-5) | Git (1-5) | Docker (1-5) | Cloud (1-5) |
 | --- | --- | --- | --- | --- | --- |
-| Alexander Pohl | | 2 | 4 | 2 | 2 |
-| Amir Montazerin | | 2 | 1 | 0 | 3 |
-| Jean-Philippe Arzac | | 1 | 1 | 1 | 1 | 
+| Alex | | 2 | 4 | 2 | 2 |
+| Amir | | 2 | 1 | 0 | 3 |
+| Jean-Philippe | | 1 | 1 | 1 | 1 | 
 
 ## Rollen (wechseln jede Woche)
 

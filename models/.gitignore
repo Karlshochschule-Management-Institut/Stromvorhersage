@@ -1,4 +1,5 @@
 # .gitignore für den /models Ordner
 *
+!*.dvc
 !models_saved_here
 !.gitignore
