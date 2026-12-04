@@ -13,8 +13,9 @@ stages:
       size: 212823
     - path: pipeline.py
       hash: md5
-      md5: 08f4600250a86c9b6331b2d17fd98886
-      size: 13482
+      md5: 23170a78bfed0db50ab2e37a7b99d961
+      size: 15821
+      isexec: true
     outs:
     - path: daten/teile.pkl
       hash: md5
@@ -29,8 +30,9 @@ stages:
       size: 1091207
     - path: pipeline.py
       hash: md5
-      md5: 08f4600250a86c9b6331b2d17fd98886
-      size: 13482
+      md5: 23170a78bfed0db50ab2e37a7b99d961
+      size: 15821
+      isexec: true
     params:
       params.yaml:
         trainieren:
