@@ -356,6 +356,7 @@ def main():
     parser.add_argument("--holen", action="store_true", help="NEU an Tag 9: nur die Rohdaten holen")
     parser.add_argument("--stufe", choices=["vorbereiten", "trainieren"], help="NEU an Tag 9: eine Stufe der DVC-Pipeline")
     parser.add_argument("--protokoll", action="store_true", help="NEU an Tag 10: den committeten Stand in MLflow festhalten")
+    parser.add_argument("--autor", type=str, default=os.environ.get("AUTOR", "unbekannt"), help="Autor für das Protokoll")
 
     args = parser.parse_args()
 
@@ -383,7 +384,7 @@ def main():
         mlflow.set_tags(
             {
                 "team": TEAM,
-                "autor": os.environ.get("AUTOR", "unbekannt"), 
+                "autor": args.autor, 
                 "zweck": zweck, 
                 "code": __version__,
             })
