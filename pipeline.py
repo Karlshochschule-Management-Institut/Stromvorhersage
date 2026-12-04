@@ -28,11 +28,11 @@ import mlflow
 import mlflow.sklearn
 from mlflow import MlflowClient
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 THEMA = "erstesModel" 
 EXPERIMENT = "team-strombedarf-"+THEMA
 MODEL = "strombedarf-last"   
-
+TEAM = "strombedarf"
 # Alle Einstellungen an einer Stelle. Den Datenzeitraum fest eintragen,
 # nicht „die letzten 104 Wochen“: Sonst rechnet morgen jemand mit anderen Daten.
 EINSTELLUNGEN = {
@@ -324,10 +324,38 @@ def stufe_trainieren():
         json.dump(kennzahlen, f, indent=2)
     print(parameter, kennzahlen)
 
+def protokoll(autor):
+    """NEU an Tag 10: den committeten und gepushten Stand als Lauf in MLflow festhalten."""
+    import subprocess
+    if subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout.strip():
+        print("Es gibt Änderungen ohne Commit. Erst git add und git commit, dann protokollieren.")
+        return
+    if subprocess.run(["dvc", "status", "--cloud", "--quiet"]).returncode != 0:
+        print("Im Remote fehlen Daten. Erst dvc push, dann protokollieren.")
+        return
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    with open(ROHDATEN_STROM_DATEI_NAME + ".dvc", encoding="utf-8") as f:
+        daten_strom_md5 = yaml.safe_load(f)["outs"][0]["md5"]
+    with open(ROHDATEN_TEMPERATUR_DATEI_NAME + ".dvc", encoding="utf-8") as f:
+        daten_temp_md5 = yaml.safe_load(f)["outs"][0]["md5"]
+    with open("params.yaml", encoding="utf-8") as f:
+        parameter = yaml.safe_load(f)["trainieren"] or {}
+    with open("metriken.json", encoding="utf-8") as f:
+        kennzahlen = json.load(f)
+    mlflow.set_experiment(EXPERIMENT)
+    with mlflow.start_run(run_name=f"{datetime.now():%Y-%m-%d} dvc {commit[:7]}"):
+        mlflow.set_tags({"team": TEAM, "autor": autor, "zweck": "dvc", "code": __version__, "git_commit": commit})
+        mlflow.set_tags({"daten_strom_md5": daten_strom_md5, "daten_temperatur_md5": daten_temp_md5})
+        mlflow.log_params(parameter)
+        mlflow.log_metrics(kennzahlen)
+        mlflow.log_artifact("dvc.lock")
+    print(f"Lauf protokolliert: Commit {commit[:7]}, daten_strom_md5={daten_strom_md5[:8]}, daten_temperatur_md5={daten_temp_md5[:8]}, Kennzahlen {kennzahlen}")
+    
 def main():
     parser = argparse.ArgumentParser(description="Stromvorhersage CLI Tool")
     parser.add_argument("--holen", action="store_true", help="NEU an Tag 9: nur die Rohdaten holen")
     parser.add_argument("--stufe", choices=["vorbereiten", "trainieren"], help="NEU an Tag 9: eine Stufe der DVC-Pipeline")
+    parser.add_argument("--protokoll", action="store_true", help="NEU an Tag 10: den committeten Stand in MLflow festhalten")
 
     args = parser.parse_args()
 
@@ -340,7 +368,10 @@ def main():
     if args.stufe == "trainieren":
         stufe_trainieren()
         return
-
+    if args.protokoll:
+        protokoll(args.autor)
+        return
+    
     mlflow.set_experiment(EXPERIMENT)
     mlflow.sklearn.autolog(log_models=False)
 
@@ -348,9 +379,10 @@ def main():
     laufname=f'{THEMA}: {zweck} - {EINSTELLUNGEN["daten_von"]} - {EINSTELLUNGEN["daten_bis"]} ({datetime.now():%Y-%m-%d})'
     
     with mlflow.start_run(run_name=laufname):
+        
         mlflow.set_tags(
             {
-                "team": "strombedarf",
+                "team": TEAM,
                 "autor": os.environ.get("AUTOR", "unbekannt"), 
                 "zweck": zweck, 
                 "code": __version__,

@@ -19,11 +19,12 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 # JupyterLab läuft als normaler Benutzer, nicht als root
-RUN useradd --create-home -u 1003
-USER kurs
+# RUN useradd --create-home -u 1003
+#USER kurs
 WORKDIR /work
 
-COPY --chown=kurs ./pipeline.py .
+#COPY --chown=kurs ./pipeline.py .
+COPY ./pipeline.py .
 
 # aus dem Beispiel
 # EXPOSE 8888
